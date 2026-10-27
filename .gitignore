@@ -1,3 +1,11 @@
 *.pyc
 *.bkp
 *.orig
+
+__pycache__/
+
+build/
+
+install/
+
+log/

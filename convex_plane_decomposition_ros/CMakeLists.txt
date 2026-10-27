@@ -7,6 +7,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC")
 # Catkin dependencies
 set(dependencies
         rclcpp
+        geometry_msgs
         grid_map_ros
         convex_plane_decomposition
         convex_plane_decomposition_msgs
@@ -16,6 +17,7 @@ set(dependencies
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(grid_map_ros REQUIRED)
 find_package(convex_plane_decomposition REQUIRED)
 find_package(convex_plane_decomposition_msgs REQUIRED)
@@ -58,6 +60,10 @@ add_executable(${PROJECT_NAME}_approximation_demo_node src/ConvexApproximationDe
 ament_target_dependencies(${PROJECT_NAME}_approximation_demo_node ${dependencies})
 target_link_libraries(${PROJECT_NAME}_approximation_demo_node ${PROJECT_NAME})
 
+add_executable(${PROJECT_NAME}_foothold_spline_demo_node src/FootholdSplineDemoNode.cpp)
+ament_target_dependencies(${PROJECT_NAME}_foothold_spline_demo_node ${dependencies})
+target_link_libraries(${PROJECT_NAME}_foothold_spline_demo_node ${PROJECT_NAME})
+
 #############
 ## Install ##
 #############
@@ -99,6 +105,7 @@ install(TARGETS
         ${PROJECT_NAME}_add_noise
         ${PROJECT_NAME}_save_elevationmap
         ${PROJECT_NAME}_approximation_demo_node
+        ${PROJECT_NAME}_foothold_spline_demo_node
         ${PROJECT_NAME}_TestShapeGrowing
         DESTINATION lib/${PROJECT_NAME}
 )

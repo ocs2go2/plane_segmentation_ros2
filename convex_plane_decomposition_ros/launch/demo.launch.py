@@ -74,10 +74,21 @@ def generate_launch_description():
                     'frequency': 30.0
                 },
                 {
-                    'elevation_topic_in': '/image_to_gridmap_demo/grid_map'
+                    # image_to_gridmap_demo publishes the relative topic
+                    # `grid_map` in the root namespace.
+                    'elevation_topic_in': '/grid_map'
                 },
                 {
                     'elevation_topic_out': '/elevation_mapping/elevation_map_raw'
+                },
+                {
+                    'ground_truth_topic_out': '/ground_truth/elevation_map'
+                },
+                {
+                    'ground_truth_submap.width': 8.0
+                },
+                {
+                    'ground_truth_submap.length': 8.0
                 },
                 {
                     'height_layer': 'elevation'
@@ -99,6 +110,21 @@ def generate_launch_description():
             name='convex_plane_decomposition_ros_approximation_demo_node',
             prefix= "",
             output='screen'
+        ),
+        launch_ros.actions.Node(
+            package='convex_plane_decomposition_ros',
+            executable='convex_plane_decomposition_ros_foothold_spline_demo_node',
+            name='foothold_spline_demo',
+            output='screen',
+            parameters=[{
+                'cmd_vel_x': 0.3,
+                'horizon': 6.0,
+                'trot_half_cycle': 0.3,
+                'swing_height': 0.08,
+                'terrain_topic': '/planar_terrain',
+                'pose_topic': '/initialpose',
+                'marker_topic': '/foothold_spline_demo/markers',
+            }]
         ),
         launch_ros.actions.Node(
             package='rviz2',

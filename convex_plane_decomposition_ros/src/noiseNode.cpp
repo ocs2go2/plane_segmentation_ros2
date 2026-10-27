@@ -17,8 +17,12 @@ bool blur;
 double frequency;
 std::string elevationMapTopicIn;
 std::string elevationMapTopicOut;
+std::string groundTruthTopicOut;
 std::string elevationLayer;
+double groundTruthSubmapWidth;
+double groundTruthSubmapLength;
 rclcpp::Publisher<grid_map_msgs::msg::GridMap>::SharedPtr publisher;
+rclcpp::Publisher<grid_map_msgs::msg::GridMap>::SharedPtr groundTruthPublisher;
 grid_map::GridMap::Matrix noiseLayer;
 
 void createNoise(size_t row, size_t col) {
@@ -40,6 +44,25 @@ void createNoise(size_t row, size_t col) {
 void callback(const grid_map_msgs::msg::GridMap::ConstSharedPtr& message) {
   grid_map::GridMap messageMap;
   grid_map::GridMapRosConverter::fromMessage(*message, messageMap);
+
+  // Publish the same centered submap used by the decomposition pipeline before
+  // adding synthetic noise. This gives RViz a spatially aligned ground truth.
+  grid_map::Index centerIndex;
+  grid_map::Position centerPosition;
+  messageMap.getIndex(messageMap.getPosition(), centerIndex);
+  messageMap.getPosition(centerIndex, centerPosition);
+  bool submapSuccess = false;
+  const auto groundTruthMap = messageMap.getSubmap(
+      centerPosition,
+      Eigen::Array2d(groundTruthSubmapLength, groundTruthSubmapWidth),
+      submapSuccess);
+  if (submapSuccess) {
+    groundTruthPublisher->publish(
+        *(grid_map::GridMapRosConverter::toMessage(groundTruthMap)));
+  } else {
+    RCLCPP_WARN(rclcpp::get_logger("noise_node"),
+                "Could not extract the ground-truth submap");
+  }
 
   if (blur) {
     // Copy!
@@ -121,6 +144,29 @@ int main(int argc, char** argv) {
         "`elevation_topic_out`.");
     return 1;
   }
+  if (!node->get_parameter("ground_truth_topic_out", groundTruthTopicOut)) {
+    RCLCPP_ERROR(
+        node->get_logger(),
+        "[ConvexPlaneExtractionROS:NoiseNode] Could not read parameter "
+        "`ground_truth_topic_out`.");
+    return 1;
+  }
+  if (!node->get_parameter("ground_truth_submap.width",
+                           groundTruthSubmapWidth)) {
+    RCLCPP_ERROR(
+        node->get_logger(),
+        "[ConvexPlaneExtractionROS:NoiseNode] Could not read parameter "
+        "`ground_truth_submap.width`.");
+    return 1;
+  }
+  if (!node->get_parameter("ground_truth_submap.length",
+                           groundTruthSubmapLength)) {
+    RCLCPP_ERROR(
+        node->get_logger(),
+        "[ConvexPlaneExtractionROS:NoiseNode] Could not read parameter "
+        "`ground_truth_submap.length`.");
+    return 1;
+  }
   if (!node->get_parameter("height_layer", elevationLayer)) {
     RCLCPP_ERROR(
         node->get_logger(),
@@ -131,6 +177,8 @@ int main(int argc, char** argv) {
 
   publisher = node->create_publisher<grid_map_msgs::msg::GridMap>(
       elevationMapTopicOut, 1);
+  groundTruthPublisher = node->create_publisher<grid_map_msgs::msg::GridMap>(
+      groundTruthTopicOut, 1);
   auto elevationMapSubscriber_ =
       node->create_subscription<grid_map_msgs::msg::GridMap>(
           elevationMapTopicIn, 1, std::bind(&callback, std::placeholders::_1));
